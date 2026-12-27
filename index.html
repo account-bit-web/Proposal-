@@ -42,10 +42,34 @@ canvas.s{position:absolute;inset:0;width:100%;height:100%;touch-action:none;curs
 @keyframes shake{20%,60%{translate:-10px}40%,80%{translate:10px}}
 @keyframes glow{from{box-shadow:0 0 8px var(--pink)}to{box-shadow:0 0 36px var(--pink),0 0 60px var(--cyan)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx,.dot{display:none}}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:12px}
+#yes,#no{width:130px;font-size:1.4rem;padding:16px 8px;transition:all .35s cubic-bezier(.3,1.8,.5,1)}
+#no{animation:none}
+#sure{min-height:2em;font-size:1.3rem;font-weight:800;margin-top:10px}
+.bounce{animation:pop .4s}
+#type{font-size:2rem;font-weight:800;min-height:3em;text-shadow:0 0 14px var(--pink)}
+#type::after{content:"|";color:var(--pink);animation:blink .7s steps(1) infinite}
+.beat{animation:beat .8s infinite}
+#cert{animation:pop .7s;box-shadow:0 0 40px var(--pink)}
+h1{animation:neon 2s infinite alternate}
+#final{border-color:var(--pink);box-shadow:0 0 40px #ff2e9399,inset 0 0 30px #21e6e040}
+body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(circle at 20% 30%,#ff2e9355,transparent 35%),radial-gradient(circle at 80% 70%,#21e6e044,transparent 35%);animation:drift 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes blink{50%{opacity:0}}
+@keyframes beat{50%{scale:1.2}}
+@keyframes neon{to{text-shadow:3px 3px 0 var(--pink),0 0 24px var(--cyan)}}
+@keyframes drift{to{transform:translate(8%,-6%) scale(1.15)}}
+html{scroll-behavior:smooth}
+button{transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,background .25s}
+button:active{transform:translateY(4px) scale(.96)}
+#yes,#no{transition:width .6s cubic-bezier(.34,1.56,.64,1),font-size .6s cubic-bezier(.34,1.56,.64,1),padding .6s}
+#app>*,#gate{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+#app>:nth-child(2){animation-delay:.15s}
+#app>:nth-child(3){animation-delay:.3s}
+#cert{animation:rise 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;translate:0 36px;scale:.95}}
 </style>
 </head>
 <body>
-<button id="mute" aria-label="Toggle sound">🔊</button>
 <main>
   <section id="gate" class="card"></section>
   <div id="app" class="hide"></div>
@@ -54,6 +78,7 @@ canvas.s{position:absolute;inset:0;width:100%;height:100%;touch-action:none;curs
 /* ===== EDIT ME (English or বাংলা) ===== */
 const HER = "Cutie";
 const ME = "Your Favorite Human";
+const MUSIC = "song.mp3"; // eikhane tomar gaaner file er naam
 const T = {
   gateTitle: "🔒 Top Secret",
   gateSub: "Do not open unless you smile.",
@@ -66,19 +91,18 @@ const T = {
   hero: `Hi ${HER}! I made you a tiny world.`,
   moods: {"😤":"Grumpy detected. Deploying snacks and zero arguments.","😴":"Sleepy mode. Blanket is officially yours.","🍕":"Hungry! Say a food. It's on me.","👑":"Bossy mode. Yes ma'am. Right away ma'am."},
   compliments: ["Your laugh is my favorite notification.","You're cuter than a potato with feet.","Illegal levels of pretty. Calling the police.","You make boring errands feel like a date.","10/10 human. Would annoy forever.","Even your grumpy face deserves a museum."],
-  memories: [["🌙","Late-night talks","The ones where we forget what time it is."],["🍜","Snack dates","You say you're not hungry. Then my fries vanish."],["📸","Silly photos","My camera roll is 80% you being goofy."]],
-  reasons: ["The way you laugh before finishing your own joke","How kind you are when nobody is watching","Your dramatic little pouts","You make ordinary days feel special"],
-  coupon: "💝 Coupon: one day where you pick EVERYTHING",
   ask: `${HER}, will you be mine?`,
-  no: ["No","Are you sure?","Nice try","Button broken 🔧","Ask again after snacks","Too slow!","Error 404: No not found","Think of the cat 🥺"],
+  love: `I love you so much, ${HER} 💖`,
+  sure: ["Are you sure?","Are you sure? 🥺","Button broken ⛓️‍💥"],
   cert: `This certifies that ${HER} officially said YES to ${ME}. No refunds. Unlimited hugs.`
 };
 /* ===== end of text ===== */
 
 const $=s=>document.querySelector(s), rand=a=>a[Math.random()*a.length|0];
-let muted=false, ac, boops=0, pets=0, dodges=0, ci=0;
+let ac, boops=0, pets=0, ci=0;
+const music=new Audio(MUSIC); music.loop=true; music.preload="auto";
+function playMusic(){music.muted=false;music.volume=.6;music.play().catch(()=>document.addEventListener("click",playMusic,{once:true}))}
 function beep(f=600,d=.12,type="sine",delay=0){
-  if(muted)return;
   try{
     ac=ac||new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
     const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+delay;
@@ -94,12 +118,21 @@ function fx(txt,n=8,x=innerWidth/2,y=innerHeight*.65,cls=""){
     document.body.append(e); setTimeout(()=>e.remove(),2200);
   }
 }
-$("#mute").onclick=e=>{muted=!muted;e.target.textContent=muted?"🔇":"🔊";beep()};
 for(let i=0;i<18;i++){
   const d=document.createElement("span"); d.className="dot"; d.textContent=rand(["💗","✨","🫧","🌸"]);
   d.style.cssText=`left:${Math.random()*95}%;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*15}s`;
   document.body.append(d);
 }
+
+addEventListener("pointerdown",e=>fx("✨",2,e.clientX,e.clientY));
+
+/* smooth fade whenever text or content changes */
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function smooth(el){if(el&&!calm)el.animate([{opacity:0,transform:"translateY(14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)"})}
+addEventListener("click",e=>{
+  if(e.target.closest("#hug,#ice,#comp,#boop,#pet"))smooth(document.querySelector("#out"));
+  if(e.target.closest("[data-m]"))smooth(document.querySelector("#banner"));
+});
 
 /* Gate */
 const gate=$("#gate");
@@ -108,10 +141,11 @@ $("#go").onclick=()=>quiz(0);
 function quiz(i){
   beep();
   if(i===T.quiz.length)return unlock();
-  const q=T.quiz[i];
+  const q=T.quiz[i]; smooth(gate);
   gate.innerHTML=`<h2>${q.q}</h2>${q.a.map((a,j)=>`<p><button data-j="${j}">${a[0]}</button></p><br>`).join("")}<p class="out" aria-live="polite"></p>`;
   gate.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{
     gate.querySelectorAll("button").forEach(x=>x.disabled=true);
+    if(i===T.quiz.length-1){music.muted=true;music.play().then(()=>music.pause()).catch(()=>{})}
     gate.querySelector(".out").textContent=q.a[b.dataset.j][1]; beep(800,.2,"triangle"); fx("😂",4);
     setTimeout(()=>quiz(i+1),1500);
   });
@@ -119,7 +153,7 @@ function quiz(i){
 
 /* Main page */
 function unlock(){
-  gate.classList.add("hide");
+  gate.classList.add("hide"); music.currentTime=0; playMusic(); scrollTo(0,0);
   const app=$("#app"); app.classList.remove("hide"); [523,659,784].forEach((f,i)=>beep(f,.2,"triangle",i*.12));
   app.innerHTML=`
   <h1 id="banner">${T.hero}</h1>
@@ -134,11 +168,7 @@ function unlock(){
     <button id="pet" aria-label="Pet the cat" class="big">🐱</button>
     <p id="count">Boops: 0 · Pets: 0</p>
   </div>
-  <div class="card"><h2>Our little archive</h2>
-    <div class="tabs"><button data-t="0" class="on">Memories</button><button data-t="1">Reasons</button><button data-t="2">Coupon</button></div>
-    <div id="tab"></div>
-  </div>
-  <div class="card" id="final"><h2>${T.ask}</h2><br><button id="yes">YES 💖</button> <button id="no">${T.no[0]}</button></div>`;
+  <div class="card" id="final"><h2>${T.ask}</h2><p id="sure" aria-live="polite"></p><div class="row"><button id="yes">YES 💖</button><button id="no">NO 🙈</button></div></div>`;
   const out=$("#out");
   $("#hug").onclick=()=>{beep(220,.35);out.textContent="Hug incoming! Do not resist.";fx("🤗 Big hug!",7,undefined,undefined,"hugc");const m=$("main");m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")};
   $("#ice").onclick=()=>{beep(900);fx("🍦");out.innerHTML=`<div class="ticket">🎟️ FREE ICE CREAM<br>For: ${HER}<br>Code: YUM-${1000+Math.random()*9000|0}<br><small>Show this to ${ME} to redeem</small></div>`};
@@ -146,52 +176,47 @@ function unlock(){
   $("#boop").onclick=()=>{beep(400,.08,"square");boops++;const f=$("#face");f.textContent="😳";f.style.transform="scale(1.4)";setTimeout(()=>{f.textContent="🐽";f.style.transform=""},500);out.textContent=boops%10?"Boop! Hehe.":"Nose overheating! 🥵";count()};
   $("#pet").onclick=e=>{[0,.08,.16,.24].forEach(d=>beep(90,.07,"sawtooth",d));pets++;const r=e.currentTarget.getBoundingClientRect();e.currentTarget.textContent="😻";fx("💕",5,r.x,r.y);out.textContent="Purrrrrr…";setTimeout(()=>$("#pet").textContent="🐱",900);count()};
   app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{beep(500);$("#banner").textContent=T.moods[b.dataset.m];fx(b.dataset.m,5)});
-  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{app.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x===b));beep();tab(+b.dataset.t)});
-  tab(0); proposal();
+  proposal();
 }
 function count(){$("#count").textContent=`Boops: ${boops} · Pets: ${pets}`}
-function tab(n){
-  const box=$("#tab");
-  if(n<2){
-    let i=0;
-    const list=n?T.reasons.map(r=>["💖","Thing I love",r]):T.memories;
-    const show=()=>{const m=list[i%list.length];box.innerHTML=`<div class="polaroid"><div>${m[0]}</div><b>${m[1]}</b><p>${m[2]}</p></div><button>Next card</button>`;box.querySelector("button").onclick=()=>{i++;beep(650);show()}};
-    return show();
-  }
-  box.innerHTML=`<p>Scratch with your finger</p><div class="scratch">${T.coupon}<canvas class="s" width="300" height="110"></canvas></div><br><button>Just reveal it</button>`;
-  const c=box.querySelector("canvas"),g=c.getContext("2d");
-  g.fillStyle="#b9a7ff";g.fillRect(0,0,300,110);g.fillStyle="#3b1452";g.font="bold 22px sans-serif";g.textAlign="center";g.fillText("✨ scratch me ✨",150,62);
-  g.globalCompositeOperation="destination-out";
-  const rub=e=>{const r=c.getBoundingClientRect();g.beginPath();g.arc((e.clientX-r.x)*300/r.width,(e.clientY-r.y)*110/r.height,22,0,7);g.fill()};
-  c.onpointerdown=e=>{rub(e);beep(300,.05)};c.onpointermove=rub;
-  box.querySelector("button").onclick=()=>{c.remove();beep(1000,.2);fx("🎉")};
-}
-
 /* Finale */
 function proposal(){
-  const no=$("#no");
-  const dodge=e=>{
-    e.preventDefault(); beep(250+Math.random()*300,.1,"square");
-    if(!no.classList.contains("run")){no.classList.add("run");document.body.append(no)}
-    dodges++; no.textContent=T.no[dodges%T.no.length];
-    no.style.transform=`scale(${Math.max(.65,1-dodges*.05)})`;
-    const w=no.offsetWidth,h=no.offsetHeight;
-    no.style.left=12+Math.random()*Math.max(0,innerWidth-w-24)+"px";
-    no.style.top=70+Math.random()*Math.max(0,innerHeight-h-140)+"px";
-    $("#yes").style.fontSize=Math.min(3,2+dodges*.12)+"rem";
+  const yes=$("#yes"), no=$("#no"), sure=$("#sure");
+  let n=0;
+  no.onclick=()=>{
+    beep(300-n*60,.25,"triangle"); fx("🥺",6);
+    sure.textContent=T.sure[n]; sure.classList.remove("bounce"); void sure.offsetWidth; sure.classList.add("bounce");
+    n++;
+    if(n<3){
+      yes.style.cssText=`width:${[175,210][n-1]}px;font-size:${[1.9,2.4][n-1]}rem`;
+      no.style.cssText=`width:${[100,76][n-1]}px;font-size:${[1,.75][n-1]}rem;padding:8px 4px`;
+    }else{
+      no.disabled=true;
+      no.animate([{opacity:1},{opacity:0,transform:"scale(0) rotate(180deg)"}],{duration:calm?0:500,easing:"ease-in",fill:"forwards"}).onfinish=()=>{no.remove();yes.style.cssText="width:100%;font-size:3rem;padding:26px"};
+    }
   };
-  no.onpointerenter=e=>{if(e.pointerType==="mouse")dodge(e)};
-  no.onpointerdown=dodge;
-  no.onclick=e=>{if(e.detail===0)dodge(e)};
-  $("#yes").onclick=()=>{
-    no.remove(); [523,659,784,1047].forEach((f,i)=>beep(f,.3,"triangle",i*.14));
-    for(let i=0;i<6;i++)setTimeout(()=>["💖","🎉","✨"].forEach(x=>fx(x,9,Math.random()*innerWidth,Math.random()*innerHeight)),i*300);
-    const date=new Date().toLocaleDateString(undefined,{dateStyle:"long"});
-    $("#final").innerHTML=`<div id="cert" class="card"><h2>📜 Certificate of Official Yes</h2><p>${T.cert}</p><br><b>${date}</b></div><button id="save">Save memory card</button> <button id="copy">Copy summary</button><p class="out" id="msg" aria-live="polite">Screenshot this forever 📸</p>`;
-    $("#final").scrollIntoView({behavior:"smooth"});
-    $("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(`${T.cert} (${date}) 💖`);$("#msg").textContent="Copied! Go tell everyone."}catch(e){$("#msg").textContent="Couldn't copy. Screenshot the card instead."}};
-    $("#save").onclick=()=>save(date);
+  yes.onclick=()=>{
+    [523,659,784,1047].forEach((f,i)=>beep(f,.3,"triangle",i*.14)); rain(50);
+    const box=$("#final");
+    box.innerHTML=`<div class="big beat">💞</div><p id="type" aria-label="${T.love}"></p>`;
+    smooth(box); box.scrollIntoView({behavior:"smooth",block:"center"});
+    const chars=Array.from(T.love); let i=0;
+    const type=()=>{
+      $("#type").textContent+=chars[i++];
+      if(i<chars.length){beep(900,.03);setTimeout(type,110)}else setTimeout(certificate,900);
+    };
+    setTimeout(type,500);
   };
+}
+function rain(n){
+  for(let i=0;i<n;i++)setTimeout(()=>fx(rand(["💖","🎉","✨","🌸","💘"]),1,Math.random()*innerWidth,Math.random()*innerHeight),i*60);
+}
+function certificate(){
+  const date=new Date().toLocaleDateString(undefined,{dateStyle:"long"});
+  $("#final").insertAdjacentHTML("beforeend",`<div id="cert" class="card"><div class="big">🏅</div><h2>Certificate of Official Yes</h2><p>${T.cert}</p><br><b>${date}</b></div><button id="save">Save memory card</button> <button id="copy">Copy summary</button><p class="out" id="msg" aria-live="polite">Screenshot this forever 📸</p>`);
+  rain(30); $("#cert").scrollIntoView({behavior:"smooth"});
+  $("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(`${T.cert} (${date}) 💖`);$("#msg").textContent="Copied! Go tell everyone."}catch(e){$("#msg").textContent="Couldn't copy. Screenshot the card instead."}};
+  $("#save").onclick=()=>save(date);
 }
 function save(date){
   const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
